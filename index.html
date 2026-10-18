@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Texas Coast Fishing Report</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  html{color-scheme:dark}
+
+  /* Layout: dark brand canvas (Ven y Tejas), cream type, Araguaney gold accent; one sticky tab bar, five region panels, stop cards with map-linked coordinates. Single-theme by design to match the host site. */
+  :root{
+    --bg:#111210; --panel:#1a1b18; --panel-2:#20221e; --line:#2e302a;
+    --cream:#efe6d2; --cream-dim:#b9b09c; --gold:#d4a338; --gold-dim:#8f6f27;
+    --go:#2f8f4e; --marginal:#c0841c; --stay:#b5382f;
+    --display:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+    --body:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--cream);font:16px/1.5 var(--body)}
+  .wrap{max-width:860px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}
+  header h1{font:600 34px/1.1 var(--display);margin:0;letter-spacing:.3px;text-wrap:balance}
+  header h1 span{color:var(--gold);font-style:italic;font-weight:500}
+  .stamp{font:500 12px/1.3 var(--mono);color:var(--cream-dim);letter-spacing:.6px;text-transform:uppercase}
+  .overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+  .ov{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;cursor:pointer;text-align:left;color:inherit;font:inherit}
+  .ov:hover,.ov:focus-visible{border-color:var(--gold-dim);outline:none}
+  .ov small{display:block;color:var(--cream-dim);font-size:12px;letter-spacing:.5px;text-transform:uppercase}
+  .ov b{display:block;font-size:15px;margin:2px 0 4px}
+  .pill{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.6px;text-transform:uppercase;padding:5px 8px;border-radius:999px;color:#fff}
+  .pill.go{background:var(--go)} .pill.marginal{background:var(--marginal)} .pill.stay{background:var(--stay)}
+  nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:16px;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--cream-dim);font:500 14px var(--body);padding:9px 14px;border-radius:999px;cursor:pointer}
+  nav.tabs button[aria-selected="true"]{background:var(--gold);border-color:var(--gold);color:#161408;font-weight:600}
+  nav.tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+  section.region[hidden]{display:none}
+  .verdict{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:start;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .verdict .pill{font-size:13px;padding:8px 12px;margin-top:2px}
+  .verdict h2{font:600 26px/1.15 var(--display);margin:0 0 4px}
+  .verdict p{margin:0;color:var(--cream)}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+  .card h3{font:600 12px/1.3 var(--mono);letter-spacing:.8px;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  td{padding:6px 0;vertical-align:top;border-top:1px solid var(--line)}
+  tr:first-child td{border-top:0}
+  td:first-child{color:var(--cream-dim);width:32%;padding-right:10px}
+  .tide{position:relative;height:44px;margin:10px 0 2px;border-radius:6px;background:linear-gradient(90deg,#2c4a5e 0%,#2c4a5e 8%,#1d2a33 65%,#2c4a5e 100%)}
+  .tide span{position:absolute;top:4px;font:500 12px/1.1 var(--mono);transform:translateX(-50%);text-align:center;color:var(--cream)}
+  .tide span i{display:block;font-style:normal;color:var(--gold)}
+  .tide em{position:absolute;bottom:3px;font:500 10px var(--mono);color:var(--cream-dim);transform:translateX(-50%);font-style:normal}
+  ul{margin:0;padding-left:18px} li{margin:4px 0}
+  .stops{display:grid;gap:10px;margin-bottom:12px}
+  .stop{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:40px 1fr;gap:4px 12px;min-width:0}
+  .stop .n{grid-row:span 3;font:600 30px/1 var(--display);color:var(--gold)}
+  .stop h4{margin:0;font:600 17px/1.3 var(--body)}
+  .stop .meta{font:500 13px var(--mono);color:var(--cream-dim)}
+  .stop .meta a{color:var(--gold);text-decoration:none;border-bottom:1px dotted var(--gold-dim)}
+  .stop .meta b{color:var(--cream)}
+  .stop p{margin:4px 0 0;font-size:15px}
+  .warn{color:var(--gold);font-weight:600}
+  .days{width:100%;border-collapse:collapse;font-size:14px}
+  .days th{text-align:left;font:600 11px var(--mono);letter-spacing:.6px;text-transform:uppercase;color:var(--cream-dim);padding:4px 6px;border-bottom:1px solid var(--line)}
+  .days td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+  .days td.sc{font:500 13px var(--mono);white-space:nowrap;color:var(--gold)}
+  .days tr.g td{background:rgba(47,143,78,.14)} .days tr.a td{background:rgba(192,132,28,.12)} .days tr.p td{background:rgba(255,255,255,.03)}
+  .tscroll{overflow-x:auto}
+  .srcs{font-size:13px;color:var(--cream-dim)} .srcs a{color:var(--cream-dim);word-break:break-all}
+  footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);color:var(--cream-dim);font-size:12.5px;line-height:1.5}
+  footer b{color:var(--gold)}
+  @media (max-width:640px){
+    .overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid{grid-template-columns:1fr}
+    header h1{font-size:28px}
+    .verdict{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:no-preference){ section.region{animation:fade .25s ease} }
+  @keyframes fade{from{opacity:.6}to{opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Texas Coast <span>Fishing Report</span></h1>
+    <div class="stamp">Sunday · Oct 18, 2026 · Sabine → South Padre · 8 regions</div>
+  </header>
+
+  <div class="overview" role="list">
+    <button class="ov" data-go="sabine" role="listitem"><small>Sabine Pass</small><b>South end · afternoon</b><span class="pill go">Go</span></button>
+    <button class="ov" data-go="galveston" role="listitem"><small>Galveston</small><b>Bays yes · Gulf no</b><span class="pill go">Go · bays</span></button>
+    <button class="ov" data-go="westbay" role="listitem"><small>San Luis Pass / West Bay</small><b>Morning fall at the pass</b><span class="pill go">Go</span></button>
+    <button class="ov" data-go="eastmat" role="listitem"><small>East Matagorda</small><b>Birds and shell, drains early</b><span class="pill go">Go · bay</span></button>
+    <button class="ov" data-go="poc" role="listitem"><small>West Matagorda / POC</small><b>Drains on the fall</b><span class="pill go">Go · bays</span></button>
+    <button class="ov" data-go="rockport" role="listitem"><small>Rockport / Aransas</small><b>Smooth bays, thin tide</b><span class="pill go">Go</span></button>
+    <button class="ov" data-go="corpus" role="listitem"><small>Corpus Christi</small><b>Low water, edges and rocks</b><span class="pill go">Go</span></button>
+    <button class="ov" data-go="south" role="listitem"><small>South Texas</small><b>Lee shorelines, calm evening</b><span class="pill go">Go · bays</span></button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Region">
+    <button role="tab" id="tab-sabine" aria-controls="sabine" aria-selected="true">Sabine Pass</button>
+    <button role="tab" id="tab-galveston" aria-controls="galveston" aria-selected="false">Galveston Bay</button>
+    <button role="tab" id="tab-westbay" aria-controls="westbay" aria-selected="false">San Luis Pass / West Bay</button>
+    <button role="tab" id="tab-eastmat" aria-controls="eastmat" aria-selected="false">East Matagorda</button>
+    <button role="tab" id="tab-poc" aria-controls="poc" aria-selected="false">West Matagorda / Port O'Connor</button>
+    <button role="tab" id="tab-rockport" aria-controls="rockport" aria-selected="false">Rockport / Aransas</button>
+    <button role="tab" id="tab-corpus" aria-controls="corpus" aria-selected="false">Corpus Christi</button>
+    <button role="tab" id="tab-south" aria-controls="south" aria-selected="false">South Texas / Lower Laguna</button>
+  </nav>
+
+  <!-- ================= SABINE ================= -->
+  <section class="region" id="sabine" role="tabpanel" aria-labelledby="tab-sabine">
+    <div class="verdict">
+      <span class="pill go">Go</span>
+      <div><h2>South end wins. Fish the afternoon push.</h2>
+      <p>Post-front bluebird day. NE wind lays down by midday and the tide turns in near 4 PM. The Pass and jetties are the only places with real water movement on a weak neap; back lakes and Bessie Heights are wind-drained too thin for a bay boat until late day. Skip the north end.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · lake</td><td>NE 10–15 kt, easing to 5–10 kt afternoon. SCA on Sabine Lake until 1 AM.</td></tr>
+          <tr><td>Wind · Gulf</td><td>NE 15–20 kt easing to 10–15; seas 2–4 ft. SCA nearshore through Sunday morning.</td></tr>
+          <tr><td>Weather</td><td>Clear, 68° / 55°, 0% rain, high pressure building.</td></tr>
+          <tr><td>Tide · Texas Point</td><td>High 2:24 AM 2.1 ft → Low 3:29 PM 0.7 ft → rising to dark. Coefficient 28 (neap). North end lags 1–3 hrs.</td></tr>
+          <tr><td>Water</td><td>73–77°F, dropping behind the front.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:19 AM · Set 6:41 PM</td></tr>
+        </table>
+        <div class="tide"><span style="left:10%"><i>High</i>2:24a</span><span style="left:64%"><i>Low</i>3:29p</span><span style="left:88%"><i>Rising</i>to dark</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>Sabine Pass public ramp / Mesquite Point</b> · <a class="warn" href="https://maps.google.com/?q=29.7330,-93.8700">29.7330, -93.8700</a> · in the water by 6:45 AM</p>
+        <ul>
+          <li><b>7:00–10:30 AM</b> — Pass channel ledges on the slow fall, out of the wind · <a class="warn" href="https://maps.google.com/?q=29.6900,-93.8450">29.6900, -93.8450</a></li>
+          <li><b>1:30–3:30 PM</b> — Keith Lake cut on the last of the outgoing · <a class="warn" href="https://maps.google.com/?q=29.7760,-93.9470">29.7760, -93.9470</a></li>
+          <li><b>4:00 PM–dark</b> — jetty rocks and Lighthouse Cove on the first incoming push. Best bite of the day · <a class="warn" href="https://maps.google.com/?q=29.6650,-93.8330">29.6650, -93.8330</a> → <a class="warn" href="https://maps.google.com/?q=29.7200,-93.8500">29.7200, -93.8500</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>Sabine Pass channel · south-end ledge</h4><div class="meta"><a href="https://maps.google.com/?q=29.6900,-93.8450">29.6900, -93.8450</a> · <b>7:00–10:30 AM</b> · falling · 4 mi run</div><p>Trolling-motor the 4–10 ft drop with the wind at your back. DSL/paddletail glow-chartreuse on ⅜ oz, dragged slow on bottom for trout and flounder. Work each ledge 20 minutes, then move. Watch ship traffic.</p></div>
+      <div class="stop"><div class="n">2</div><h4>Keith Lake Fish Pass / cut</h4><div class="meta"><a href="https://maps.google.com/?q=29.7760,-93.9470">29.7760, -93.9470</a> · <b>1:30–3:30 PM</b> · bottom of the outgoing · 10 mi</div><p>Anchor on the channel side of the culverts and fish the current seam for reds and flounder, Gulp or live finger mullet on ¼ oz. <span class="warn">Draft caution:</span> stay in the cut; Keith Lake proper will be under a foot after a day of NE wind. If the cut is barely moving, go straight to stop 3.</p></div>
+      <div class="stop"><div class="n">3</div><h4>Louisiana jetty inside pocket → Lighthouse Cove</h4><div class="meta"><a href="https://maps.google.com/?q=29.6650,-93.8330">29.6650, -93.8330</a> → <a href="https://maps.google.com/?q=29.7200,-93.8500">29.7200, -93.8500</a> · <b>4:00 PM–dark</b> · first incoming</div><p>Anchor up-current of the rocks on the Pass side (Gulf side still sloppy early), cut mullet or crab on a Carolina rig for bull reds. Then drift the shell in Lighthouse Cove, 3–6 ft, popping cork and shrimp for trout as the warm water pushes in. Louisiana license on the LA side.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">¼–⅜ oz jigs with DSL/paddletail (glow-chart, red shad) · Gulp for flounder · live shrimp under a cork · cut mullet/crab on 4/0 circle hooks · 15–20 lb braid, 30 lb fluoro.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Texas flounder open through Oct 31 (5 fish, 15" min), closed Nov 1–Dec 14; verify with TPWD.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Sat Oct 24</b> · runner-up Fri Oct 23</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="a"><td>Sun 18</td><td class="sc">●●●○○</td><td>NE 10–15 → 5–10</td><td>Post-front, neap; south end PM</td></tr>
+          <tr class="a"><td>Mon 19</td><td class="sc">●●●○○</td><td>NE 5–10</td><td>Calm, still weak tide; Pass/channel</td></tr>
+          <tr class="a"><td>Tue 20</td><td class="sc">●●●○○</td><td>E 10–15 g20</td><td>Gulf 2–4 ft; LA shoreline lee</td></tr>
+          <tr class="a"><td>Wed 21</td><td class="sc">●●●○○</td><td>NE→E 5–10</td><td>Tides building; mid-lake birds</td></tr>
+          <tr class="g"><td>Thu 22</td><td class="sc">●●●●○</td><td>NE→E 5–10</td><td>Coefficient 70, smooth; jetties open</td></tr>
+          <tr class="g"><td>Fri 23</td><td class="sc">●●●●○</td><td>Light E</td><td>Coefficient 82, daylight movement</td></tr>
+          <tr class="g"><td>Sat 24</td><td class="sc">●●●●●</td><td>Light S/E</td><td>Coefficient 93, pre-full-moon push</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://forecast.weather.gov/product.php?site=NWS&issuedby=LCH&product=CWF&format=CI&version=1&glossary=1">NWS Lake Charles CWF</a> · <a href="https://tides4fishing.com/us/texas/texas-point-sabine-pass-tcoon">Tides4Fishing Texas Point</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/sabine-lake">Captain Experiences Sabine</a> · <a href="https://fishsabine.com/">fishsabine.com</a> · <a href="https://www.louisianasportsman.com/fishing/inshore-fishing/flounder/fall-flounder-run-in-sabine-calcasieu-is-not-to-be-missed/">Louisiana Sportsman</a></p>
+  </section>
+
+  <!-- ================= GALVESTON ================= -->
+  <section class="region" id="galveston" role="tabpanel" aria-labelledby="tab-galveston" hidden>
+    <div class="verdict">
+      <span class="pill go">Go · bays</span>
+      <div><h2>Bays are on. Jetties marginal. Surf and Freeport Gulf stay home.</h2>
+      <p>NE 10–15 gusting 20 at dawn, laying to about 10 by noon on a bluebird post-front day. Water drains all day with no incoming until evening. Gulf still 3–5 ft until afternoon. Fish lee shorelines and deep structure, and let Trinity's birds tell you when the shrimp flush.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · bay</td><td>NE 10–15 kt g20 AM, slightly choppy → ~10 kt smooth PM. Caution flag until 1 AM.</td></tr>
+          <tr><td>Wind · Gulf</td><td>NE 15–20 easing to 15; seas 3–5 ft. SCA until 1 AM. Mon E 15–20, Tue E 15–20 (3–5 ft).</td></tr>
+          <tr><td>Weather</td><td>Sunny, dry, lows 50s, highs upper 60s–low 70s, 0% rain. Pier 21 pressure 1024.7 mb.</td></tr>
+          <tr><td>Tide · N Jetty</td><td>High 1:22 AM 2.05 ft → Low 3:50 PM 0.49 ft. One long outgoing all daylight. Coefficient 28 (neap).</td></tr>
+          <tr><td>Water</td><td>76.3°F at Pier 21, down from 83–86 two weeks ago.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:22 AM · Set 6:45 PM</td></tr>
+        </table>
+        <div class="tide"><span style="left:6%"><i>High</i>1:22a</span><span style="left:66%"><i>Low</i>3:50p</span><span style="left:90%"><i>Rising</i>evening</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>Eagle Point, San Leon</b> · <a class="warn" href="https://maps.google.com/?q=29.5050,-94.9160">29.5050, -94.9160</a> (approx.) · launch 6:45 AM. Alt: Texas City Dike 29.3800, -94.8700.</p>
+        <ul>
+          <li><b>7:00–10:30 AM</b> — strongest outgoing plus the morning major; Trinity lee shore drains · <a class="warn" href="https://maps.google.com/?q=29.7200,-94.7200">29.7200, -94.7200</a></li>
+          <li><b>10:30 AM–1:00 PM</b> — ship channel spoils and Redfish Island on moving water · <a class="warn" href="https://maps.google.com/?q=29.5200,-94.8800">29.5200, -94.8800</a></li>
+          <li><b>3:00–6:45 PM</b> — low turning to slack, calmest wind, evening major; Dike flats and Moses Lake cut · <a class="warn" href="https://maps.google.com/?q=29.3900,-94.8400">29.3900, -94.8400</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>Trinity Bay NE shore drains · Jacks Pocket / Anahuac Pocket</h4><div class="meta"><a href="https://maps.google.com/?q=29.7200,-94.7200">29.7200, -94.7200</a> approx. · <b>7:00–10:00 AM</b> · falling</div><p>Lee shoreline in the NE wind; north wind plus falling tide empties the marsh. Reds and flounder at bayou mouths, live shrimp under a popping cork or ¼ oz jig and soft plastic. Watch for birds over open Trinity (29.6500, -94.7800) mid-morning as shrimp flush.</p></div>
+      <div class="stop"><div class="n">2</div><h4>Ship Channel spoils · Redfish Island &amp; gas wells, Upper Bay</h4><div class="meta"><a href="https://maps.google.com/?q=29.5200,-94.8800">29.5200, -94.8800</a> approx. · <b>10:00 AM–1:00 PM</b> · mid-fall</div><p>Trout on deep structure and edges while water is moving. Free-lined or Carolina-rigged live shrimp; recent reports have the Upper Bay trout on live shrimp over deep structure, best early.</p></div>
+      <div class="stop"><div class="n">3</div><h4>Texas City Dike flats · Moses Lake cut &amp; Dollar Point</h4><div class="meta"><a href="https://maps.google.com/?q=29.3900,-94.8400">29.3900, -94.8400</a> approx. · <b>3:00–6:45 PM</b> · tail of outgoing → slack</div><p>Flounder and reds in the cut on the last of the fall, Gulp or mud minnow dragged slow. If the Gulf lays down: Galveston jetties bull reds (29.3400, -94.7200, cracked crab or cut mullet) or Seawolf Park cut flounder (29.3300, -94.7800).</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">Live shrimp under a popping cork · ¼ oz jig with soft plastic · Gulp / mud minnow for flounder · cracked crab and cut mullet for jetty bulls.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Flounder open through Oct 31. Gulf red snapper closes Oct 25.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Fri Oct 23</b> · runner-up Thu Oct 22</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="a"><td>Sun 18</td><td class="sc">●●●○○</td><td>NE 10–15 g20 → 10</td><td>Bays fine, neap, Gulf rough</td></tr>
+          <tr class="a"><td>Mon 19</td><td class="sc">●●●○○</td><td>NE 10–15</td><td>Choppy bay, Gulf 2–4 ft</td></tr>
+          <tr class="p"><td>Tue 20</td><td class="sc">●●○○○</td><td>E 15–20</td><td>Caution flags, 3–5 ft Gulf</td></tr>
+          <tr class="g"><td>Wed 21</td><td class="sc">●●●●○</td><td>E 5–10</td><td>Semi-diurnal tides return, coef 56</td></tr>
+          <tr class="g"><td>Thu 22</td><td class="sc">●●●●○</td><td>E 5–10</td><td>Coef 70, seas 2–3 ft, water warming</td></tr>
+          <tr class="g"><td>Fri 23</td><td class="sc">●●●●●</td><td>Light E</td><td>Coef 82, jetties/nearshore open</td></tr>
+          <tr class="g"><td>Sat 24</td><td class="sc">●●●●○</td><td>Light SE</td><td>Coef 93, strongest movement</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://tgftp.nws.noaa.gov/data/raw/fz/fzus54.khgx.cwf.hgx.txt">NWS Houston/Galveston CWF</a> · <a href="https://tgftp.nws.noaa.gov/data/raw/fx/fxus64.khgx.afd.hgx.txt">HGX forecast discussion</a> · <a href="https://www.tides4fishing.com/us/texas/galveston-pleasure-pier">Tides4Fishing Galveston</a> · <a href="https://www.ndbc.noaa.gov/data/realtime2/GTOT2.txt">NDBC Pier 21</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/galveston-bay">Captain Experiences Galveston</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/trinity-bay">Trinity Bay reports</a></p>
+  </section>
+
+  <!-- ================= SAN LUIS PASS / WEST BAY ================= -->
+  <section class="region" id="westbay" role="tabpanel" aria-labelledby="tab-westbay" hidden>
+    <div class="verdict">
+      <span class="pill go">Go</span>
+      <div><h2>Morning fall at the pass, then the coves as the wind dies.</h2>
+      <p>Post-front sunny day with a strong morning outgoing at San Luis Pass: 1.78 ft at 2:21 AM down to 0.63 ft at 3:55 PM. Bull red run is in full swing at the pass and flounder are stacking at the drains. Bay chop is manageable and lays down by afternoon; the Gulf is 3–5 ft, so stay inside the bridge.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · bay</td><td>NE 10–15 kt g20 AM, easing to ~10 kt PM; choppy → smooth by afternoon. Sun night E 10.</td></tr>
+          <tr><td>Wind · Gulf</td><td>NE 15–20 kt, seas 3–5 ft. No beachfront; do not run the bar.</td></tr>
+          <tr><td>Weather</td><td>Sunny, 75° / 58°, dry post-front air. Mon 78, Tue–Fri 79–80 with E winds.</td></tr>
+          <tr><td>Tide · San Luis Pass</td><td>High 2:21 AM 1.78 ft → Low 3:55 PM 0.63 ft → incoming to 2:40 AM Mon. Single diurnal cycle, ~1.15 ft range, falling all morning.</td></tr>
+          <tr><td>Water</td><td>80.8°F pre-front at the pass; expect mid–upper 70s Sunday.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:23 AM · Set 6:47 PM · moon 60% waxing</td></tr>
+        </table>
+        <div class="tide"><span style="left:10%"><i>High</i>2:21a</span><span style="left:66%"><i>Low</i>3:55p</span><span style="left:90%"><i>Rising</i>evening</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>San Luis Pass County Park ramp (west end of the bridge)</b> · <a class="warn" href="https://maps.google.com/?q=29.0790,-95.1330">29.0790, -95.1330</a> (approx.) · launch 6:45 AM. Alt: Jamaica Beach 29.1890, -94.9800; Sea Isle 29.1590, -95.0410.</p>
+        <ul>
+          <li><b>7:00–11:00 AM</b> — falling tide, flounder and bull reds at the drains and pass edges · <a class="warn" href="https://maps.google.com/?q=29.0850,-95.1150">29.0850, -95.1150</a></li>
+          <li><b>11:00 AM–2:30 PM</b> — Christmas Bay reefs in the lee on the tail of the fall · <a class="warn" href="https://maps.google.com/?q=29.0500,-95.1600">29.0500, -95.1600</a></li>
+          <li><b>3:00 PM–sunset</b> — first push of green Gulf water into the West Bay coves and Carancahua Reef · <a class="warn" href="https://maps.google.com/?q=29.1750,-95.0100">29.1750, -95.0100</a> · <a class="warn" href="https://maps.google.com/?q=29.1950,-94.9850">29.1950, -94.9850</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>San Luis Pass inside channel · Cold Pass / Mud Island drains</h4><div class="meta"><a href="https://maps.google.com/?q=29.0850,-95.1150">29.0850, -95.1150</a> · drains <a href="https://maps.google.com/?q=29.0950,-95.1050">29.0950, -95.1050</a> approx. · <b>7:00–11:00 AM</b> · falling</div><p>Bull reds on the 4–12 ft channel edges where the water is moving: cut mullet or crab, Carolina-rigged, anchored up-current. Flounder at the 2–4 ft drain mouths on Gulp or a live mud minnow dragged slowly on ¼ oz. <span class="warn">Safety:</span> the outgoing runs 3+ kt mid-morning against the NE wind and 3–5 ft Gulf seas; shoals shift on both sides of the bridge. Stay inside the bridge, do not anchor in the main channel, and pull off if breakers build at the mouth.</p></div>
+      <div class="stop"><div class="n">2</div><h4>Christmas Bay north-shore reefs and grass</h4><div class="meta"><a href="https://maps.google.com/?q=29.0500,-95.1600">29.0500, -95.1600</a> · Drum Bay <a href="https://maps.google.com/?q=29.0650,-95.1950">29.0650, -95.1950</a> approx. · <b>11:00 AM–2:30 PM</b> · tail of the outgoing</div><p>In the lee of the NE wind, 2–4 ft. Trout and slot reds on live shrimp under a popping cork, topwaters while the light is low, then soft plastics along the shell edges. Reports from last week had "action aplenty" here.</p></div>
+      <div class="stop"><div class="n">3</div><h4>West Bay Galveston-side coves · Carancahua Reef · Karankawa Cut</h4><div class="meta"><a href="https://maps.google.com/?q=29.1750,-95.0100">29.1750, -95.0100</a> · reef <a href="https://maps.google.com/?q=29.1950,-94.9850">29.1950, -94.9850</a> · cut <a href="https://maps.google.com/?q=29.2100,-95.0200">29.2100, -95.0200</a> approx. · <b>3:00 PM–sunset</b> · low turn → incoming</div><p>2–5 ft; the shoreline chop eases as the wind drops. Drift the coves and scattered shell on the incoming for trout and reds: live shrimp, ¼ oz Down South or Saltwater Assassin, Corkys over the shell. Wade the coves if the water clears.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">Live shrimp under a cork · cut mullet / blue crab for bulls · mud minnows and Gulp for flounder · ¼ oz soft plastics · topwaters early.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Flounder open through Oct 31, closed Nov 1–Dec 14; verify with TPWD. One oversized red per year on the tag.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Thu Oct 22</b> · runner-up Wed Oct 21</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="a"><td>Sun 18</td><td class="sc">●●●○○</td><td>NE 10–15 g20 → 10</td><td>Good fall at the pass, Gulf 3–5 ft</td></tr>
+          <tr class="a"><td>Mon 19</td><td class="sc">●●●○○</td><td>E 10–15</td><td>Bay slightly choppy, Gulf 2–4</td></tr>
+          <tr class="p"><td>Tue 20</td><td class="sc">●●○○○</td><td>E 15–20</td><td>Chop, Gulf 3–5 ft</td></tr>
+          <tr class="g"><td>Wed 21</td><td class="sc">●●●●○</td><td>E 5–10</td><td>Smooth bays; tides mixed</td></tr>
+          <tr class="g"><td>Thu 22</td><td class="sc">●●●●○</td><td>E 5–10</td><td>Smooth, building tides, water warming</td></tr>
+          <tr class="a"><td>Fri 23</td><td class="sc">●●●○○</td><td>Light E</td><td>Good if winds hold</td></tr>
+          <tr class="g"><td>Sat 24</td><td class="sc">●●●●○</td><td>Light SE</td><td>Range building toward Oct 27 springs</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://tgftp.nws.noaa.gov/data/raw/fz/fzus54.khgx.cwf.hgx.txt">NWS Houston/Galveston CWF</a> · <a href="https://www.tide-forecast.com/locations/San-Luis-Pass-Texas/tides/latest">Tide-Forecast San Luis Pass</a> · <a href="https://www.galvnews.com/sports/fishing_report/">Galveston Daily News fishing report</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/west-galveston-bay">Captain Experiences West Bay</a> · <a href="https://fishingbooker.com/reports/destination/us/TX/galveston">FishingBooker Galveston</a> · NOAA CO-OPS 8771972 / 8771341</p>
+  </section>
+
+  <!-- ================= EAST MATAGORDA ================= -->
+  <section class="region" id="eastmat" role="tabpanel" aria-labelledby="tab-eastmat" hidden>
+    <div class="verdict">
+      <span class="pill go">Go · bay</span>
+      <div><h2>Drains at first light, then drift the shell and watch for birds.</h2>
+      <p>NE 10–15 gusting 20 laying down to about 10 by afternoon, sunny, and a single long falling tide. The front just started pushing shrimp out of the marsh, so East Bay's bird action is live: mixed trout and big reds under working terns over the mid-bay shell. The NE wind stacks a wind blow-out on top of the falling tide on the north shore, so fish those drains early and get out before they go dry. Gulf is 3–5 ft; stay off the surf and the Gulf side of the cuts.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · bay</td><td>NE 10–15 kt g20 AM, easing to ~10 kt afternoon; slightly choppy → smooth. Caution flag ends 1 AM.</td></tr>
+          <tr><td>Wind · Gulf</td><td>NE 15–20 kt, seas 3–5 ft (E 4 ft @ 7 s). SCA until 1 AM. Tue 4–6 ft.</td></tr>
+          <tr><td>Weather</td><td>Sunny, 76° / 61°, dry post-front air, cool clear morning.</td></tr>
+          <tr><td>Tide · Matagorda entrance</td><td>High 3:26 AM 1.90 ft → Low 3:09 PM 0.67 ft (~1.2 ft range). East Bay lags 1–3 hrs and mostly breathes at Mitchell's and Brown Cedar Cuts; the north shore and back lakes drain on the wind as well.</td></tr>
+          <tr><td>Water</td><td>79.9°F at the entrance Saturday night; a few degrees cooler Sunday.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:27 AM · Set 6:52 PM · first-quarter moon, dark early run</td></tr>
+        </table>
+        <div class="tide"><span style="left:14%"><i>High</i>3:26a</span><span style="left:63%"><i>Low</i>3:09p</span><span style="left:90%"><i>Rising</i>evening</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>Matagorda Harbor</b> · <a class="warn" href="https://maps.google.com/?q=28.6920,-95.9670">28.6920, -95.9670</a> (approx.) · launch 6:45 AM. Alt: Rawlings Bait Camp 28.6980, -95.9630 (live shrimp); Sargent / Caney Creek 28.7710, -95.6240 for the east end.</p>
+        <ul>
+          <li><b>7:00–10:30 AM</b> — falling water at the north-shore drains, Catch-All Bayou and Boggy Cut; reds and some flounder · <a class="warn" href="https://maps.google.com/?q=28.7200,-95.8000">28.7200, -95.8000</a></li>
+          <li><b>10:30 AM–2:00 PM</b> — mid-bay shell drifts, Chinquapin / Oyster Farm to Raymond Shoal, watch for terns as the wind eases · <a class="warn" href="https://maps.google.com/?q=28.6600,-95.8500">28.6600, -95.8500</a> → <a class="warn" href="https://maps.google.com/?q=28.6800,-95.7900">28.6800, -95.7900</a></li>
+          <li><b>3:00–6:00 PM</b> — bottom of the tide into the evening calm at Mitchell's Cut or Brown Cedar Cut for flounder and reds · <a class="warn" href="https://maps.google.com/?q=28.6900,-95.6800">28.6900, -95.6800</a> · <a class="warn" href="https://maps.google.com/?q=28.7200,-95.6000">28.7200, -95.6000</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>Catch-All Bayou · Hog Island north shore drains</h4><div class="meta"><a href="https://maps.google.com/?q=28.7200,-95.8000">28.7200, -95.8000</a> approx. · <b>7:15–10:30 AM</b> · falling · lee shore</div><p>1–3 ft grass and mud. Reds on the falling water at the drain mouths: trolling-motor the shoreline with a DOA Shrimp, She Pup or Super Spook Jr., or live shrimp under a popping cork over the scattered shell. <span class="warn">Water is dropping fast on the NE wind</span>; stay in the channels and don't get trapped in the back.</p></div>
+      <div class="stop"><div class="n">2</div><h4>Chinquapin reefs · Oyster Farm → Raymond Shoal</h4><div class="meta"><a href="https://maps.google.com/?q=28.6600,-95.8500">28.6600, -95.8500</a> → <a href="https://maps.google.com/?q=28.6800,-95.7900">28.6800, -95.7900</a> approx. · <b>10:30 AM–2:00 PM</b> · mid-fall</div><p>Drift the 4–6 ft shell with Down South or Bass Assassin on ¼ oz, slow-sinking. Shrimp are stacked in the marsh and the front just started pushing them out; expect scattered bird groups with trout and big reds mixed (circling terns usually mean reds). Move to the birds, then back to the shell line when they lift.</p></div>
+      <div class="stop"><div class="n">3</div><h4>Mitchell's Cut · south-shore wade toward the peninsula</h4><div class="meta"><a href="https://maps.google.com/?q=28.6900,-95.6800">28.6900, -95.6800</a> · wade <a href="https://maps.google.com/?q=28.6500,-95.7800">28.6500, -95.7800</a> approx. · <b>3:00–6:00 PM</b> · bottom of the tide → calm</div><p>Anchor the cut edge or wade the sand and grass. Gulp shrimp or live shrimp on a ¼ oz jig dragged slow for flounder; reds in the cut on the last of the fall. Halfmoon Reef (28.6900, -95.9000) is the backup if the wind dies early. <span class="warn">Do not run the cut through to the surf</span>; 3–5 ft seas and a shifting shoal.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">Live shrimp from Rawlings · Gulp shrimp · Down South / Bass Assassin on ¼ oz · DOA Shrimp · She Pup / Spook Jr. early.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Flounder open through Oct 31, closed Nov 1–Dec 14; verify with TPWD.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Sun Oct 18</b> · runner-up Mon Oct 19 (morning)</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="g"><td>Sun 18</td><td class="sc">●●●●○</td><td>NE 10–15 → 10</td><td>Best tide of the week, birds, calm evening</td></tr>
+          <tr class="g"><td>Mon 19</td><td class="sc">●●●●○</td><td>NE 10–15</td><td>Good morning fall; Gulf 15–20</td></tr>
+          <tr class="a"><td>Tue 20</td><td class="sc">●●●○○</td><td>NE/E 15–20</td><td>Showers, choppy bay</td></tr>
+          <tr class="a"><td>Wed 21</td><td class="sc">●●●○○</td><td>E 10–15</td><td>Seas 2–4, tide flattening</td></tr>
+          <tr class="p"><td>Thu 22</td><td class="sc">●●○○○</td><td>E 10–15</td><td>Range under 0.4 ft</td></tr>
+          <tr class="p"><td>Fri 23</td><td class="sc">●●○○○</td><td>Light E</td><td>Neap, little movement at the cuts</td></tr>
+          <tr class="a"><td>Sat 24</td><td class="sc">●●●○○</td><td>Light</td><td>Range starting to rebuild</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://tgftp.nws.noaa.gov/data/raw/fz/fzus54.khgx.cwf.hgx.txt">NWS HGX CWF</a> · <a href="https://www.texassaltwaterfishingmagazine.com/fishing/the-view-october-2026">TSFMag — Matagorda, October</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/east-matagorda-bay">Captain Experiences East Matagorda</a> · <a href="https://forecast.weather.gov/MapClick.php?lat=28.69&lon=-95.97">NWS Matagorda point forecast</a> · NOAA CO-OPS 8773767</p>
+  </section>
+
+  <!-- ================= WEST MATAGORDA / POC ================= -->
+  <section class="region" id="poc" role="tabpanel" aria-labelledby="tab-poc" hidden>
+    <div class="verdict">
+      <span class="pill go">Go · bays</span>
+      <div><h2>Big falling tide, back-lake drains flushing shrimp. Stay inside.</h2>
+      <p>NE 10–15 easing to 10, sunny, and the best tidal movement on the coast today: the entrance falls 1.9 to 0.7 ft by mid-afternoon, reinforced by the north wind. Reds and drum at the Espiritu Santo and Matagorda Island drains on live shrimp have been the pattern all week. The Gulf is 3–5 ft under a Small Craft Advisory; do not run Pass Cavallo or the POC jetties.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · bays</td><td>Matagorda Bay NE 10–15 g20 AM → ~10 PM, smooth by afternoon. San Antonio / Espiritu Santo NE 5–10, smooth.</td></tr>
+          <tr><td>Wind · Gulf</td><td>NE 15–20 kt, seas 3–5 ft (E 4 ft @ 7 s). SCA until 1 AM; Tue builds to 4–6 ft.</td></tr>
+          <tr><td>Weather</td><td>Sunny, 74° / 63°, NNE 8–15 g21, no rain through Monday.</td></tr>
+          <tr><td>Tide · Matagorda entrance</td><td>High 3:26 AM 1.90 ft → Low 3:09 PM 0.67 ft (1.23 ft range). POC inside: high 5:47 AM → low 6:32 PM. Range shrinks to near-flat Oct 22–23.</td></tr>
+          <tr><td>Water</td><td>Port O'Connor 72.0°F (down ~7° behind the front); Matagorda entrance 79.2°F.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:27 AM · Set 6:52 PM · majors 6:18–8:18 AM, 6:37–8:37 PM</td></tr>
+        </table>
+        <div class="tide"><span style="left:14%"><i>High</i>3:26a</span><span style="left:63%"><i>Low</i>3:09p</span><span style="left:90%"><i>Rising</i>evening</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>Froggies, Port O'Connor</b> · <a class="warn" href="https://maps.google.com/?q=28.4490,-96.4010">28.4490, -96.4010</a> (approx.) · launch 6:45 AM. West Matagorda side: Palacios Harbor 28.7050, -96.2200.</p>
+        <ul>
+          <li><b>7:00–10:30 AM</b> — falling tide dumping the back lakes, morning major, wind still lively; Saluria / Big Bayou drains · <a class="warn" href="https://maps.google.com/?q=28.3950,-96.4200">28.3950, -96.4200</a></li>
+          <li><b>10:30 AM–1:00 PM</b> — Pringle / Contee Lake drains and Espiritu Santo shell · <a class="warn" href="https://maps.google.com/?q=28.3720,-96.4650">28.3720, -96.4650</a></li>
+          <li><b>3:00–6:30 PM</b> — wind lays, bottom of the tide, minor into the evening major; Pass Cavallo inside edge / Decros Point · <a class="warn" href="https://maps.google.com/?q=28.4250,-96.4150">28.4250, -96.4150</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>Saluria Bayou / Big Bayou drains · Espiritu Santo, Matagorda Island shore</h4><div class="meta"><a href="https://maps.google.com/?q=28.3950,-96.4200">28.3950, -96.4200</a> approx. · <b>7:00–10:30 AM</b> · falling</div><p>Drains flushing shrimp out of the back lakes: reds and black drum. Live shrimp under a popping cork, Gulp or cut mullet on bottom at the drain mouths. Anchor up-current and let the bait wash to the mouth.</p></div>
+      <div class="stop"><div class="n">2</div><h4>Pringle / Contee Lake drains &amp; Espiritu Santo shell</h4><div class="meta"><a href="https://maps.google.com/?q=28.3720,-96.4650">28.3720, -96.4650</a> approx. · <b>10:30 AM–1:00 PM</b> · mid-fall</div><p>Protected from the NE. Drift or trolling-motor the 2–4 ft grass and shell. Down South / Bass Assassin on ⅛–¼ oz; topwater while the light is low. Watch depth in the lakes as the water keeps leaving.</p></div>
+      <div class="stop"><div class="n">3</div><h4>Pass Cavallo inside edge · Decros Point shoreline</h4><div class="meta"><a href="https://maps.google.com/?q=28.4250,-96.4150">28.4250, -96.4150</a> approx. · <b>3:00–6:30 PM</b> · last of the outgoing → turn</div><p>Reds and flounder along the sand-and-grass edge where the pass current meets the bay, 2–6 ft. Anchor up-current on the bay side and work Gulp or live shrimp along the drop; trout on the first incoming over the adjacent grass. <span class="warn">Stay inside the pass</span>; the Gulf side is 3–5 ft and the bar shifts.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">Live shrimp under a popping cork · cut mullet / skipjack for back-lake reds · Down South and Bass Assassin on ⅛–¼ oz · Gulp for flounder.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Flounder open through Oct 31, closed Nov 1–Dec 14.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Sun Oct 18</b> · runner-up Mon Oct 19 · next window Oct 24–25</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="g"><td>Sun 18</td><td class="sc">●●●●○</td><td>NE 10–15 → 10</td><td>Strong fall, sunny, drains on</td></tr>
+          <tr class="g"><td>Mon 19</td><td class="sc">●●●●○</td><td>NE 10–15</td><td>Still good movement, dry</td></tr>
+          <tr class="a"><td>Tue 20</td><td class="sc">●●●○○</td><td>E 15–20</td><td>Showers PM, shrinking tide</td></tr>
+          <tr class="a"><td>Wed 21</td><td class="sc">●●●○○</td><td>E 10–15</td><td>Weakening range</td></tr>
+          <tr class="p"><td>Thu 22</td><td class="sc">●●○○○</td><td>NE/E 10</td><td>Near-flat neap</td></tr>
+          <tr class="p"><td>Fri 23</td><td class="sc">●●○○○</td><td>Light E</td><td>Neap, weak movement</td></tr>
+          <tr class="g"><td>Sat 24</td><td class="sc">●●●●○</td><td>Light</td><td>Range rebuilds, winds easing</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://tgftp.nws.noaa.gov/data/raw/fz/fzus54.khgx.cwf.hgx.txt">NWS HGX CWF</a> · <a href="https://forecast.weather.gov/product.php?site=NWS&issuedby=CRP&product=CWF&format=CI&version=1&glossary=1">NWS Corpus Christi CWF</a> · <a href="https://www.tide-forecast.com/locations/Port-OConnor-Matagorda-Bay-Texas/tides/latest">Tide-Forecast POC</a> · <a href="https://captainexperiences.com/fishing-reports/locations/texas/matagorda">Captain Experiences Matagorda</a> · <a href="https://fishingbooker.com/reports/destination/us/TX/port-oconnor">FishingBooker POC</a> · NOAA CO-OPS 8773767 / 8773701</p>
+  </section>
+
+  <!-- ================= ROCKPORT / ARANSAS ================= -->
+  <section class="region" id="rockport" role="tabpanel" aria-labelledby="tab-rockport" hidden>
+    <div class="verdict">
+      <span class="pill go">Go</span>
+      <div><h2>Light post-front north wind, smooth bays, thin tide.</h2>
+      <p>N/NE 5–10, sunny and 77. The only drawback is a weak neap tide (coefficient 28) and low water pushed out by the wind, so fish current seams, passes and drains rather than flats edges. Gulf still 3–5 ft; work the jetties from the channel side only.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · bays</td><td>Copano / Aransas / Redfish NE 5–10 kt, smooth to slightly choppy; Mon–Tue NE 10–15.</td></tr>
+          <tr><td>Wind · Gulf</td><td>NE 10–15 g20, seas 3–5 occasionally 6 ft. SCA until 1 AM. Mon–Wed 4–5 ft.</td></tr>
+          <tr><td>Weather</td><td>Sunny, 77° / 60°, N 7–9 mph, no rain. Mon 81, Tue 83 with 20% PM storms.</td></tr>
+          <tr><td>Tide · Port Aransas</td><td>High 3:33 AM 1.59 ft → Low 3:21 PM 0.65 ft; slow ebb all morning, weak flood after. Rockport high 7:59 AM → low 7:49 PM. Coefficient 28.</td></tr>
+          <tr><td>Water</td><td>Port Aransas 76.1°F, Rockport 76.6°F, cooling.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:30 AM · Set 6:56 PM · majors ~7:00–9:00 AM, ~7:30–9:30 PM</td></tr>
+        </table>
+        <div class="tide"><span style="left:15%"><i>High</i>3:33a</span><span style="left:64%"><i>Low</i>3:21p</span><span style="left:90%"><i>Weak flood</i>evening</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>Conn Brown Harbor, Aransas Pass</b> · <a class="warn" href="https://maps.google.com/?q=27.9170,-97.1380">27.9170, -97.1380</a> (approx.) · launch 6:45 AM. Alt: Cove Harbor, Rockport 27.9830, -97.0530.</p>
+        <ul>
+          <li><b>7:00–10:30 AM</b> — sunrise major with the ebb running, lightest wind; Lydia Ann / Traylor Island · <a class="warn" href="https://maps.google.com/?q=27.8900,-97.0580">27.8900, -97.0580</a></li>
+          <li><b>10:30 AM–1:00 PM</b> — late ebb at the Port A jetties (channel side) or Estes Flats drains · <a class="warn" href="https://maps.google.com/?q=27.8370,-97.0450">27.8370, -97.0450</a> · <a class="warn" href="https://maps.google.com/?q=27.9330,-97.0830">27.9330, -97.0830</a></li>
+          <li><b>2:30–5:00 PM</b> — low turn and first flood, wind laying to NE 5–10; Shamrock Cove · <a class="warn" href="https://maps.google.com/?q=27.7960,-97.1200">27.7960, -97.1200</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>Lydia Ann Channel · Traylor Island shoreline</h4><div class="meta"><a href="https://maps.google.com/?q=27.8900,-97.0580">27.8900, -97.0580</a> approx. · <b>7:00–10:30 AM</b> · ebb</div><p>Reds and trout along the grass edge and channel drop, 2–6 ft. Reds have been schooling in the passes and trout holding on heavy grass near deep water. Gold spoon, live shrimp under a popping cork, 4" paddletail. Trolling-motor the edge with the current.</p></div>
+      <div class="stop"><div class="n">2</div><h4>Port A jetties, channel side · or Estes Flats drains</h4><div class="meta"><a href="https://maps.google.com/?q=27.8370,-97.0450">27.8370, -97.0450</a> · <a href="https://maps.google.com/?q=27.9330,-97.0830">27.9330, -97.0830</a> approx. · <b>10:30 AM–1:00 PM</b> · late ebb</div><p>Bull reds in the pass on cut mullet or piggy perch; flounder starting to move toward the pass, Gulp or live mud minnow on a jighead along the rock edges and drain mouths. Stay inside the rocks; the Gulf side is 3–5 ft.</p></div>
+      <div class="stop"><div class="n">3</div><h4>Shamrock Cove · Island shoreline, Redfish Bay</h4><div class="meta"><a href="https://maps.google.com/?q=27.7960,-97.1200">27.7960, -97.1200</a> approx. · <b>2:30–5:00 PM</b> · low turn → first flood</div><p>Protected from N/NE. Reds and trout in potholes along the grass, 1.5–3 ft; topwater on the turn, then soft plastics. Alt if the wind lies down early: Estes Flats potholes (27.9330, -97.0830).</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">Live shrimp / popping cork · gold spoon for reds · cut mullet for bulls at the pass · ⅛ oz jig with paddletail or straight-tail · Gulp for flounder · fresh dead crab for black drum on channel edges.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Flounder open through Oct 31, closed Nov 1–Dec 14.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Sat Oct 24</b> · runner-up Fri Oct 23</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="a"><td>Sun 18</td><td class="sc">●●●○○</td><td>N/NE 5–10</td><td>Smooth bays, neap (28)</td></tr>
+          <tr class="a"><td>Mon 19</td><td class="sc">●●●○○</td><td>NE 10–15</td><td>Coef 32, still weak</td></tr>
+          <tr class="a"><td>Tue 20</td><td class="sc">●●●○○</td><td>NE 8–13 g18</td><td>20% PM storms, coef 43</td></tr>
+          <tr class="a"><td>Wed 21</td><td class="sc">●●●○○</td><td>E 5–10</td><td>Smooth bays, coef 56, Gulf 4–5 ft</td></tr>
+          <tr class="g"><td>Thu 22</td><td class="sc">●●●●○</td><td>Light E</td><td>Coef 70, movement returns</td></tr>
+          <tr class="g"><td>Fri 23</td><td class="sc">●●●●○</td><td>Light E/SE</td><td>Coef 82</td></tr>
+          <tr class="g"><td>Sat 24</td><td class="sc">●●●●●</td><td>Light SE</td><td>Coef 93 → 99 full moon Sun</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://forecast.weather.gov/product.php?site=NWS&issuedby=CRP&product=CWF&format=CI&version=1&glossary=1">NWS Corpus Christi CWF</a> · <a href="https://tides4fishing.com/us/texas/port-aransas">Tides4Fishing Port Aransas</a> · <a href="https://captainexperiences.com/fishing-reports/locations/texas/corpus-christi">Captain Experiences Corpus</a> · <a href="https://captainexperiences.com/fishing-reports/locations/texas/rockport">Rockport reports</a> · NOAA CO-OPS 8775237 / 8774770</p>
+  </section>
+
+  <!-- ================= CORPUS CHRISTI ================= -->
+  <section class="region" id="corpus" role="tabpanel" aria-labelledby="tab-corpus" hidden>
+    <div class="verdict">
+      <span class="pill go">Go</span>
+      <div><h2>Flat bays, low wind-tide, fish stacked on the drop-offs.</h2>
+      <p>Light post-front north wind going NE 5–10 by afternoon, sunny and 76, with 76–77° water. Two days of north wind have pushed the Laguna down, so fish are concentrated where grass falls into deeper water: the King Ranch shoreline, Baffin's rocks, and the channel edges at Packery. No advisory on the bays; the Gulf is 3–5 ft, so stay inside. Best bay day of the week.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · bays</td><td>N 10–15 kt becoming NE 5–10 kt in the afternoon; slightly choppy → smooth. No SCA. Mon–Tue NE 10–15.</td></tr>
+          <tr><td>Wind · Gulf</td><td>Baffin to Port A: NE 10–15 g20, seas 3–5 occasionally 6 ft. SCA until 1 AM. Better Mon AM at 3–5.</td></tr>
+          <tr><td>Weather</td><td>Sunny, 76° / 67°, N 10–13 mph fading. Classic blue-norther fade.</td></tr>
+          <tr><td>Tide · Packery Channel</td><td>High 8:11 AM 1.05 ft → Low 9:06 PM 0.57 ft; one cycle, falling all day, ~0.5 ft range, weak coefficient. The Laguna and Baffin run on wind tide; expect low water on the flats.</td></tr>
+          <tr><td>Water</td><td>Baffin Bay 76.8°F Saturday night; cooling.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:31 AM · Set 6:57 PM</td></tr>
+        </table>
+        <div class="tide"><span style="left:34%"><i>High</i>8:11a</span><span style="left:88%"><i>Low</i>9:06p</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>Bluff's Landing Marina</b> · <a class="warn" href="https://maps.google.com/?q=27.6130,-97.2720">27.6130, -97.2720</a> (approx.) · launch 6:45 AM. Baffin direct: Kaufer-Hubert / Loyola Beach 27.3020, -97.6650. Alt: Marker 37 27.6340, -97.2390; Bird Island Basin 27.4800, -97.3300.</p>
+        <ul>
+          <li><b>7:00–10:30 AM</b> — King Ranch shoreline / Pita Island drop-offs on the falling wind-tide; trout at the grass-to-deep edge · <a class="warn" href="https://maps.google.com/?q=27.4400,-97.3600">27.4400, -97.3600</a></li>
+          <li><b>10:30 AM–1:00 PM</b> — Baffin north-shore rocks, Cathead to Starvation Point, as the NE lightens · <a class="warn" href="https://maps.google.com/?q=27.2900,-97.4500">27.2900, -97.4500</a> → <a class="warn" href="https://maps.google.com/?q=27.2700,-97.5200">27.2700, -97.5200</a></li>
+          <li><b>4:00–7:00 PM</b> — Packery Channel edges and jetty rocks on the evening fall; flounder and reds in the pass · <a class="warn" href="https://maps.google.com/?q=27.6200,-97.2100">27.6200, -97.2100</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>King Ranch shoreline · Pita Island edge, Upper Laguna</h4><div class="meta"><a href="https://maps.google.com/?q=27.4400,-97.3600">27.4400, -97.3600</a> approx. · <b>7:15–10:30 AM</b> · falling wind-tide · ~12 mi down the ICW</div><p>2–4 ft grass with potholes dropping into 5–6 ft. Drift-wade or power-pole along the edge: topwater the first hour, then a 5" paddletail or gold spoon. Recent reports have trout in heavy grass next to deep water and reds on the spoon along this shoreline. <span class="warn">Low water:</span> the flats are shallower than charted; run the ICW and marked channels only.</p></div>
+      <div class="stop"><div class="n">2</div><h4>Baffin Bay rocks · Cathead to Starvation Point</h4><div class="meta"><a href="https://maps.google.com/?q=27.2900,-97.4500">27.2900, -97.4500</a> → <a href="https://maps.google.com/?q=27.2700,-97.5200">27.2700, -97.5200</a> approx. · <b>10:30 AM–1:00 PM</b> · wind lightening</div><p>Anchor or drift the 3–5 ft serpulid rock reefs for big trout: Bass Assassin / Down South on ⅛ oz, or live croaker and piggy perch if you can get them. Alazan and Cayo del Grullo shorelines (Riviera Beach ramp 27.2900, -97.6400) for reds if the wind dies. <span class="warn">The rocks are unmarked prop-killers</span>; idle and watch.</p></div>
+      <div class="stop"><div class="n">3</div><h4>Packery Channel · edges and jetty rocks</h4><div class="meta"><a href="https://maps.google.com/?q=27.6200,-97.2100">27.6200, -97.2100</a> · ramp 27.6235, -97.2140 · <b>4:00–7:00 PM</b> · evening fall</div><p>Anchor the channel edges and rocks in 6–15 ft. Live shrimp or Gulp on a jighead bounced along the bottom for flounder; cut mullet for reds. Alt for reds: Shamrock Island / Humble Channel (27.6760, -97.2360) or Ingleside Cove (27.8400, -97.2100). Watch JFK Causeway weekend traffic at Marker 37 and Bluff's.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">Gold spoon for reds · 5" paddletails and Down South · topwater early · live shrimp under a popping cork · live croaker / piggy perch on the rocks · cut mullet and Gulp for flounder.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Flounder open through Oct 31, closed Nov 1–Dec 14; verify with TPWD. Bird Island Basin is a PINS fee area.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Sun Oct 18</b> · runner-up Wed Oct 21 (morning)</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="g"><td>Sun 18</td><td class="sc">●●●●○</td><td>N 10–15 → NE 5–10</td><td>Flat bays, cleanest water, edges loaded</td></tr>
+          <tr class="a"><td>Mon 19</td><td class="sc">●●●○○</td><td>NE 10–15</td><td>Fair; 50% showers</td></tr>
+          <tr class="p"><td>Tue 20</td><td class="sc">●●○○○</td><td>NE 10–15 g20</td><td>Breezier, storms</td></tr>
+          <tr class="g"><td>Wed 21</td><td class="sc">●●●●○</td><td>E 5–10 → 10–15</td><td>Smooth morning on the Laguna</td></tr>
+          <tr class="a"><td>Thu 22</td><td class="sc">●●●○○</td><td>Light E</td><td>Lunar tide ~0.1 ft; wind tide only</td></tr>
+          <tr class="a"><td>Fri 23</td><td class="sc">●●●○○</td><td>Light SE</td><td>Water returning to the flats</td></tr>
+          <tr class="g"><td>Sat 24</td><td class="sc">●●●●○</td><td>Light SE</td><td>Building toward the full moon</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://tgftp.nws.noaa.gov/data/raw/fz/fzus54.kcrp.cwf.crp.txt">NWS Corpus Christi CWF</a> · <a href="https://forecast.weather.gov/MapClick.php?lat=27.7&lon=-97.3">NWS Corpus point forecast</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/upper-laguna-madre">Captain Experiences Upper Laguna</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/baffin-bay">Baffin Bay reports</a> · <a href="https://captainexperiences.com/fishing-reports/locations/regions/packery-channel">Packery Channel reports</a> · NOAA CO-OPS 8775792 / 8776604</p>
+  </section>
+
+  <!-- ================= SOUTH TEXAS / LOWER LAGUNA ================= -->
+  <section class="region" id="south" role="tabpanel" aria-labelledby="tab-south" hidden>
+    <div class="verdict">
+      <span class="pill go">Go · bays</span>
+      <div><h2>Fish the lee shorelines early; the evening is the window.</h2>
+      <p>Post-front north wind at 10–15 kt gusting into the 20s at first light, easing to 7–11 by evening. That is fishable on the west side and lee shorelines of the Lower Laguna, with a 1.4 ft fall out of Brazos Santiago all morning and a slow flood after 3 PM. The north wind has drained the Mansfield and Land Cut flats and stacked water toward Port Isabel. The Gulf is 5–7 ft with a Small Craft Advisory; jetty tips and the East Cut mouth are a no-go. Live shrimp is scarce, buy early.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Conditions</h3>
+        <table>
+          <tr><td>Wind · Laguna</td><td>N 10–15 kt (gusts to 23 at Mansfield early), easing to NE 7–11 kt by evening; 20% PM showers. Mon NNE 9–13, 40% rain.</td></tr>
+          <tr><td>Wind · Gulf</td><td>Baffin to the Rio Grande: seas 5–7 ft, occasionally 9. SCA until 1 AM. Drops to 2–3 ft Mon–Tue nearshore.</td></tr>
+          <tr><td>Weather</td><td>Partly sunny, 74° / 69°. Storms Mon–Wed.</td></tr>
+          <tr><td>Tide · Brazos Santiago</td><td>High 1:26 AM 2.00 ft → Low 3:01 PM 0.57 ft (1.43 ft range), slow flood through evening. Mansfield runs about an hour later at half the range. Away from the passes the Laguna is wind-tide.</td></tr>
+          <tr><td>Water</td><td>76.6°F at Brazos Santiago Saturday night.</td></tr>
+          <tr><td>Sun</td><td>Rise 7:29 AM · Set 6:57 PM · moon 60% waxing</td></tr>
+        </table>
+        <div class="tide"><span style="left:6%"><i>High</i>1:26a</span><span style="left:63%"><i>Low</i>3:01p</span><span style="left:90%"><i>Flood</i>evening</span><em style="left:0">12a</em><em style="left:25%">6a</em><em style="left:50%">12p</em><em style="left:75%">6p</em><em style="left:100%">12a</em></div>
+      </div>
+      <div class="card"><h3>Launch &amp; windows</h3>
+        <p style="margin:0 0 8px"><b>Port Mansfield public ramp / Harbor</b> · <a class="warn" href="https://maps.google.com/?q=26.5555,-97.4275">26.5555, -97.4275</a> (approx.) · launch 7:00 AM. South launch: Pirate's Landing, Port Isabel 26.0725, -97.2095; Adolph Thomae Park, Arroyo City 26.3520, -97.3710.</p>
+        <ul>
+          <li><b>7:30–10:30 AM</b> — falling water on the Mansfield west shoreline and Saucer, reds pushed into potholes · <a class="warn" href="https://maps.google.com/?q=26.5150,-97.3450">26.5150, -97.3450</a></li>
+          <li><b>11:00 AM–3:00 PM</b> — bottom of the tide on the East Cut spoil edges and Gladys Hole, trout and flounder staging on the outflow · <a class="warn" href="https://maps.google.com/?q=26.5600,-97.3000">26.5600, -97.3000</a> · <a class="warn" href="https://maps.google.com/?q=26.6000,-97.3600">26.6000, -97.3600</a></li>
+          <li><b>4:00–7:00 PM</b> — wind laying, first flood; Three Islands / Gas Well Flats from Arroyo City, or Mexiquita Flats and the Brownsville ship-channel rocks from Port Isabel · <a class="warn" href="https://maps.google.com/?q=26.2400,-97.3000">26.2400, -97.3000</a> · <a class="warn" href="https://maps.google.com/?q=26.1000,-97.2100">26.1000, -97.2100</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="n">1</div><h4>The Saucer · Mansfield west shoreline</h4><div class="meta"><a href="https://maps.google.com/?q=26.5150,-97.3450">26.5150, -97.3450</a> approx. · <b>8:00–11:00 AM</b> · falling · lee of the north wind</div><p>1–3 ft grass and sand potholes. The flats have drained, so sight-cast the reds that dropped into the potholes: pole or drift downwind, Gulp or paddletail on ⅛ oz, weedless gold spoon. Wade the edges once the sun is up. <span class="warn">Expect 6–12" less water than normal</span>; run the marked channels and idle in off the ICW.</p></div>
+      <div class="stop"><div class="n">2</div><h4>East Cut spoil edges · Gladys Hole</h4><div class="meta"><a href="https://maps.google.com/?q=26.5600,-97.3000">26.5600, -97.3000</a> · <a href="https://maps.google.com/?q=26.6000,-97.3600">26.6000, -97.3600</a> approx. · <b>11:00 AM–3:00 PM</b> · falling → slack</div><p>3–6 ft. Trout and flounder on the outflow: anchor up-current of the drop-offs, Carolina-rig live shrimp or finger mullet, or bounce a ¼ oz jig with a soft plastic on bottom; flounder on the sand and shell edges nearest the Cut. <span class="warn">Stay inside the Cut</span>; the outflow current is strong on the fall and the jetty tips have 5–7 ft breakers.</p></div>
+      <div class="stop"><div class="n">3</div><h4>Three Islands / Gas Well Flats · or Mexiquita Flats and the ship-channel rocks</h4><div class="meta"><a href="https://maps.google.com/?q=26.2400,-97.3000">26.2400, -97.3000</a> · <a href="https://maps.google.com/?q=26.1000,-97.2100">26.1000, -97.2100</a> · rocks <a href="https://maps.google.com/?q=26.0500,-97.2500">26.0500, -97.2500</a> approx. · <b>3:30–6:45 PM</b> · first flood · wind laying</div><p>1.5–3 ft with wind-stacked water on the west shoreline. Drift a popping cork and live shrimp for trout and reds, topwater late for trout, and work the Brownsville ship-channel rocks at dusk for snook. Black drum are thick on the ICW if the trout are slow. <span class="warn">Stay east of the ship-channel centerline</span> and clear of Mexican waters.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Baits · regs</h3><p style="margin:0 0 6px">Live shrimp (buy early), finger mullet, croaker if you can get it · soft plastics in plum/chartreuse and pearl · weedless gold spoon · Super Spook Jr / Skitter Walk · Gulp 3" shrimp for flounder.</p><p style="margin:0;color:var(--cream-dim);font-size:14px">Flounder open through Oct 31, closed Nov 1–Dec 14; verify with TPWD. Snook: 1 fish, 24–28" slot.</p></div>
+      <div class="card"><h3>This week's best days</h3><p style="margin:0 0 6px"><b>Best: Mon Oct 19 (morning)</b> · runner-up Sun Oct 18 (evening) · Thu Oct 22 for the jetties</p>
+        <div class="tscroll"><table class="days"><tr><th>Day</th><th>Score</th><th>Wind</th><th>Why</th></tr>
+          <tr class="a"><td>Sun 18</td><td class="sc">●●●○○</td><td>N 10–15 → NE 7–11</td><td>Lee shorelines; evening calm; Gulf 5–7 ft</td></tr>
+          <tr class="g"><td>Mon 19</td><td class="sc">●●●●○</td><td>NNE 9–13</td><td>Nearshore 2–3 ft, good range; 40% rain</td></tr>
+          <tr class="p"><td>Tue 20</td><td class="sc">●●○○○</td><td>E 10–15</td><td>Storms, lightning risk</td></tr>
+          <tr class="p"><td>Wed 21</td><td class="sc">●●○○○</td><td>E 10–15</td><td>Storms, range shrinking</td></tr>
+          <tr class="g"><td>Thu 22</td><td class="sc">●●●●○</td><td>Light E</td><td>Clearing, seas 3–4 ft; best jetty shot</td></tr>
+          <tr class="a"><td>Fri 23</td><td class="sc">●●●○○</td><td>Light E/SE</td><td>Semidiurnal, weak range</td></tr>
+          <tr class="g"><td>Sat 24</td><td class="sc">●●●●○</td><td>Light SE</td><td>Range rebuilds, flats refilling</td></tr>
+        </table></div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--cream-dim)">Days 4–7 are lower confidence.</p></div>
+    </div>
+    <p class="srcs">Sources: <a href="https://tgftp.nws.noaa.gov/data/raw/fz/fzus54.kbro.cwf.bro.txt">NWS Brownsville CWF</a> · <a href="https://forecast.weather.gov/MapClick.php?lat=26.556&lon=-97.43&unit=0&lg=english&FcstType=text&TextType=1">NWS Port Mansfield point forecast</a> · <a href="https://www.tide-forecast.com/locations/Padre-Island-South-Texas/tides/latest">Tide-Forecast South Padre</a> · <a href="https://captainexperiences.com/fishing-reports/locations/texas/port-mansfield">Captain Experiences Port Mansfield</a> · <a href="https://captainexperiences.com/fishing-reports/locations/texas/south-padre-island">South Padre reports</a> · <a href="https://www.texassaltwaterfishingmagazine.com/guides/waynes-port-mansfield-report">TSFMag Port Mansfield</a> · NOAA CO-OPS 8779749</p>
+  </section>
+
+  <footer>
+    <b>Ven y Tejas</b> · Texas Coast Fishing Report · Generated Sat Oct 17, 2026, 7:40 PM CT from NWS marine forecasts, NOAA tides and water temps, and current guide reports. Framework: 90/10 rule, tide movement over solunar, post-front playbook. Coordinates marked approx. are estimates; verify on your chartplotter. Conditions change; check the latest marine forecast before you launch.
+  </footer>
+</div>
+
+<script>
+(function(){
+  var tabs=document.querySelectorAll('nav.tabs [role=tab]');
+  var panels=document.querySelectorAll('section.region');
+  function show(id){
+    panels.forEach(function(p){p.hidden=(p.id!==id);});
+    tabs.forEach(function(t){t.setAttribute('aria-selected',t.getAttribute('aria-controls')===id?'true':'false');});
+    try{localStorage.setItem('tcr-tab',id);}catch(e){}
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('aria-controls'));});});
+  document.querySelectorAll('.ov').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-go'));document.querySelector('nav.tabs').scrollIntoView({block:'start'});});});
+  var start=null;
+  var h=(location.hash||'').replace('#','');
+  if(h&&document.getElementById(h)&&document.getElementById(h).classList.contains('region'))start=h;
+  if(!start){try{start=localStorage.getItem('tcr-tab');}catch(e){}}
+  if(!start||!document.getElementById(start))start='sabine';
+  show(start);
+})();
+</script>
+
+</body>
+</html>
