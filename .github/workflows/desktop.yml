@@ -26,21 +26,24 @@ jobs:
         with: { node-version: 20 }
       - run: npm install && npx playwright install --with-deps chromium
       # A build that has not passed the calculation and licence tests must never
-      # reach a customer, so this gates everything below it.
-      # Throwaway keypair for the test run only: overwrites keys/public-key.b64 in
-      # the CI workspace so the minted test licences match the build under test.
-      - run: |
-          node tools/make-keys.mjs
-          node build.mjs
-          node tools/make-licence.mjs --org "Northgate Power Services" --site "Calgary Operations" --seats 12 --id LIC-2026-DAF43F --maint 2027-09-07
-          node tools/make-licence.mjs --org "Demo Expired" --seats 3 --expires 2020-01-01 --no-maint --id LIC-2026-EXP
-          node tests/run.mjs
+      # reach a customer, so this gates everything below it. Same script as the
+      # Tests workflow; it builds every released tool with a throwaway keypair.
+      - run: bash tools/ci-verify.sh
+      # One installer per released tool. products.json is the single gate, so
+      # the list comes from it and a newly released tool needs no edit here.
+      - id: plan
+        run: |
+          echo "tools=$(node -e "const t=require('./products.json').tools; console.log(JSON.stringify(Object.keys(t).filter(k=>t[k].released)))")" >> "$GITHUB_OUTPUT"
+    outputs:
+      tools: ${{ steps.plan.outputs.tools }}
 
   bundle:
     needs: verify
     strategy:
       fail-fast: false
       matrix:
+        tool: ${{ fromJSON(needs.verify.outputs.tools) }}
+        os: [windows-latest, macos-latest]
         include:
           - { os: windows-latest, target: '' }
           - { os: macos-latest,   target: '--target universal-apple-darwin' }
@@ -58,18 +61,35 @@ jobs:
       # The installer ships the EVALUATION build, embedding the committed public
       # key. No secret is needed and no customer licence ever enters CI. Licensed
       # copies are minted locally, where the private key lives.
-      - name: Build the evaluation HTML
+      - name: Build the evaluation HTML and this tool's app settings
         shell: bash
         run: |
-          node build.mjs
-          cp dist/845-VEC-unlicensed.html desktop/frontend/index.html
+          node build.mjs --tool "${{ matrix.tool }}"
+          # tauri.conf.json describes the 845. This writes the per-tool overrides:
+          # name, app ID and window title. The app ID follows the 845's pattern
+          # (845-VEC -> com.kiechler.vec845), so existing 845 installs still upgrade.
+          node -e "
+            const fs = require('fs');
+            const p = require('./products.json').tools['${{ matrix.tool }}'];
+            const base = require('./desktop/src-tauri/tauri.conf.json');
+            const [num, kind] = p.tag.toLowerCase().split('-');
+            const win = { ...base.app.windows[0], title: p.tag + ' — ' + p.title + ' / Omicron CMC 356' };
+            fs.writeFileSync('desktop/tool.conf.json', JSON.stringify({
+              productName: p.tag,
+              identifier: 'com.kiechler.' + kind + num,
+              app: { windows: [win] },
+              bundle: { longDescription: 'Computes secondary injection values for ' + p.title + ', mapped to Omicron CMC 356 outputs. Works entirely offline.' }
+            }, null, 2));
+            fs.copyFileSync('dist/' + p.tag + '-unlicensed.html', 'desktop/frontend/index.html');
+          "
+          cat desktop/tool.conf.json
 
       - name: Icons and bundle
         working-directory: desktop
         run: |
           npm install
           npx tauri icon icon.png
-          npx tauri build ${{ matrix.target }}
+          npx tauri build ${{ matrix.target }} --config tool.conf.json
         # To sign, add these secrets and uncomment:
         # env:
         #   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -79,7 +99,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: installers-${{ matrix.os }}
+          name: installers-${{ matrix.tool }}-${{ matrix.os }}
           if-no-files-found: error
           path: |
             desktop/src-tauri/target/**/release/bundle/**/*.msi
@@ -97,30 +117,36 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node build.mjs
       - uses: actions/download-artifact@v4
         with: { path: installers }
       - name: Collect release files
         run: |
           mkdir -p out
           find installers -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
-          cp dist/845-VEC-unlicensed.html out/845-VEC-evaluation.html
+          # The single-file evaluation edition of every released tool.
+          for tool in $(node -e "const t=require('./products.json').tools; console.log(Object.keys(t).filter(k=>t[k].released).join(' '))"); do
+            node build.mjs --tool "$tool"
+            tag=$(node -e "console.log(require('./products.json').tools['$tool'].tag)")
+            cp "dist/$tag-unlicensed.html" "out/$tag-evaluation.html"
+          done
           cp dist/845-VEC-setup-guide.html out/845-VEC-setup-guide.html
           cd out && sha256sum * | tee SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          name: 845-VEC ${{ inputs.release_tag || github.ref_name }}
+          name: Relay Test-Value Calculators ${{ inputs.release_tag || github.ref_name }}
           target_commitish: ${{ github.sha }}
           files: out/*
           body: |
             **Evaluation builds — unsigned.** Every calculation is live and identical to a
             licensed copy; exported test sheets are stamped as evaluation output.
 
-            - `845-VEC_*_x64-setup.exe` — Windows installer (NSIS, per-machine)
-            - `845-VEC_*_x64_en-US.msi` — Windows installer (MSI, for IT deployment)
-            - `845-VEC_*_universal.dmg` — macOS, Apple Silicon and Intel
-            - `845-VEC-evaluation.html` — the same tool as a single file, no install
+            One set of files for each released tool (845-VEC, 850-FDR, 869-MTR, 889-GEN, 7SJ85-SIP, 7SD82-DIF and any later release).
+
+            - `<tool>_*_x64-setup.exe` — Windows installer (NSIS, per-machine)
+            - `<tool>_*_x64_en-US.msi` — Windows installer (MSI, for IT deployment)
+            - `<tool>_*_universal.dmg` — macOS, Apple Silicon and Intel
+            - `<tool>-evaluation.html` — the same tool as a single file, no install
             - `845-VEC-setup-guide.html` — customer setup guide
             - `SHA256SUMS.txt` — verify what you downloaded
 

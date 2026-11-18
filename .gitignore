@@ -16,3 +16,6 @@ desktop/frontend/index.html
 
 # Scratch builds the test suite generates.
 dist/test-*.html
+
+# Per-tool app settings written by the release workflow.
+desktop/tool.conf.json

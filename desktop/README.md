@@ -13,6 +13,13 @@ expect to spend an hour on toolchain setup. The GitHub Actions workflow at
 `.github/workflows/desktop.yml` is the reliable path: it builds on real Windows
 and macOS runners.
 
+`tauri.conf.json` describes the 845. The workflow builds one installer for each
+tool that `products.json` marks as released. For each tool it writes
+`tool.conf.json` (name, app ID, window title) and passes it to
+`tauri build --config tool.conf.json`. To build another tool by hand, write the
+same file and copy that tool's `dist/<TAG>-unlicensed.html` to
+`frontend/index.html`.
+
 ## Build it yourself
 
 Prerequisites: [Rust](https://rustup.rs), Node 18+, and for Windows the
