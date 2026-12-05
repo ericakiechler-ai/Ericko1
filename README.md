@@ -95,6 +95,48 @@ file in a real browser with **all network blocked** to confirm the licence
 verifies from `file://`, that tampering is rejected, and that the calculations
 produce the expected values.
 
+### Code signing the installers
+
+`.github/workflows/desktop.yml` signs the Windows and macOS installers once
+their secrets are added under **Settings → Secrets and variables → Actions**.
+Each platform switches on by itself. Until then that platform's installers are
+built unsigned, and the release notes say so. Once the secrets are there, an
+installer that comes out unsigned fails the build.
+
+**macOS** needs an Apple Developer account ($99/year) and a *Developer ID
+Application* certificate, which only the account holder can create. Notarization
+uses an App Store Connect API key (Users and Access → Integrations → Keys).
+
+| Secret | Value |
+|---|---|
+| `APPLE_CERTIFICATE` | The certificate exported as `.p12`, base64-encoded (`base64 -i cert.p12`) |
+| `APPLE_CERTIFICATE_PASSWORD` | The password set when exporting the `.p12` |
+| `APPLE_SIGNING_IDENTITY` | e.g. `Developer ID Application: Eric Kiechler (TEAMID)` — see `security find-identity -v -p codesigning` |
+| `APPLE_API_ISSUER` | The issuer ID shown above the API keys table |
+| `APPLE_API_KEY` | The key ID |
+| `APPLE_API_PRIVATE_KEY` | The full text of the downloaded `AuthKey_<id>.p8` file |
+
+**Windows** uses Azure Artifact Signing ($9.99/month; open to individuals in
+Canada and the US). Create a signing account and a public-trust certificate
+profile, then an app registration with the *Artifact Signing Certificate Profile
+Signer* role on that account.
+
+| Secret | Value |
+|---|---|
+| `AZURE_CLIENT_ID` | App registration's client ID |
+| `AZURE_CLIENT_SECRET` | App registration's client secret |
+| `AZURE_TENANT_ID` | Directory (tenant) ID |
+
+| Variable (not secret) | Value |
+|---|---|
+| `AZURE_SIGNING_ENDPOINT` | The account's region endpoint, e.g. `https://eus.codesigning.azure.net` |
+| `AZURE_SIGNING_ACCOUNT` | The signing account name |
+| `AZURE_SIGNING_PROFILE` | The certificate profile name |
+
+To try it without publishing anything, run **Desktop installers** from the
+Actions tab with the release tag left blank: it builds and checks the installers
+and uploads them as workflow artifacts only.
+
 ## Issuing a licence
 
 ```bash
@@ -220,8 +262,8 @@ Honest list, in the order I would tackle them.
 1. **No native installer yet.** `desktop/` holds a complete Tauri project and
    `.github/workflows/desktop.yml` builds real installers on real runners, but
    neither has been compiled — this repository's sandbox has no `webkit2gtk` and
-   cannot cross-compile Windows binaries. Budget an hour for toolchain setup, and
-   get a code-signing certificate before you ship one: an unsigned installer
+   cannot cross-compile Windows binaries. Signing is wired in but needs your
+   certificates (see "Code signing the installers"): an unsigned installer
    throws a SmartScreen warning that will lose you sales.
 2. **One relay, one test set.** The architecture generalises — elements are
    registered into a list and the channel mapper is separate — but every element

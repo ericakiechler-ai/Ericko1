@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.56 cannot run on ubuntu-latest (26.04)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -58,11 +58,72 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with: { workspaces: './desktop/src-tauri -> target' }
 
+      # Code signing is switched on per platform by adding its secrets (see
+      # "Code signing" in README.md). With no secrets, the installers are built
+      # unsigned, as evaluation copies. With them, an unsigned installer fails the
+      # build, so a signing problem can never ship silently.
+      - name: Decide whether to sign
+        id: signing
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          sign=false
+          if [ "$RUNNER_OS" = macOS ] && [ -n "$APPLE_CERTIFICATE" ]; then sign=true; fi
+          if [ "$RUNNER_OS" = Windows ] && [ -n "$AZURE_CLIENT_SECRET" ]; then sign=true; fi
+          echo "sign=$sign" >> "$GITHUB_OUTPUT"
+          if [ "$sign" = true ]; then echo "Signing is ON for $RUNNER_OS."
+          else echo "::warning::Signing is OFF for $RUNNER_OS: no signing secrets. This installer is unsigned."; fi
+
+      # macOS: Tauri imports the certificate into a temporary keychain, signs the
+      # app with the Developer ID, and notarizes it with the App Store Connect API
+      # key. The values are only exported when signing, because Tauri treats a set
+      # but empty variable as a certificate to import and would fail.
+      - name: Prepare macOS signing
+        if: runner.os == 'macOS' && steps.signing.outputs.sign == 'true'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY.p8"
+          printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "$key"
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY; do
+            { echo "$v<<__EOV__"; printenv "$v"; echo "__EOV__"; } >> "$GITHUB_ENV"
+          done
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # Windows: Azure Artifact Signing. Tauri calls the sign command on the app
+      # and on both installers. The account details are not secret, so they are
+      # repository variables; the app-registration credentials are secrets.
+      - name: Prepare Windows signing
+        if: runner.os == 'Windows' && steps.signing.outputs.sign == 'true'
+        shell: bash
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+        run: |
+          cargo install artifact-signing-cli --version 0.12.0 --locked
+          for v in AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_TENANT_ID; do
+            { echo "$v<<__EOV__"; printenv "$v"; echo "__EOV__"; } >> "$GITHUB_ENV"
+          done
+
       # The installer ships the EVALUATION build, embedding the committed public
       # key. No secret is needed and no customer licence ever enters CI. Licensed
       # copies are minted locally, where the private key lives.
       - name: Build the evaluation HTML and this tool's app settings
         shell: bash
+        env:
+          SIGN_WINDOWS: ${{ runner.os == 'Windows' && steps.signing.outputs.sign == 'true' }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
         run: |
           node build.mjs --tool "${{ matrix.tool }}"
           # tauri.conf.json describes the 845. This writes the per-tool overrides:
@@ -74,11 +135,18 @@ jobs:
             const base = require('./desktop/src-tauri/tauri.conf.json');
             const [num, kind] = p.tag.toLowerCase().split('-');
             const win = { ...base.app.windows[0], title: p.tag + ' — ' + p.title + ' / Omicron CMC 356' };
+            const bundle = { longDescription: 'Computes secondary injection values for ' + p.title + ', mapped to Omicron CMC 356 outputs. Works entirely offline.' };
+            if (process.env.SIGN_WINDOWS === 'true') {
+              const e = process.env;
+              for (const k of ['AZURE_SIGNING_ENDPOINT', 'AZURE_SIGNING_ACCOUNT', 'AZURE_SIGNING_PROFILE'])
+                if (!e[k]) { console.error('Windows signing is on, but repository variable ' + k + ' is not set.'); process.exit(1); }
+              bundle.windows = { signCommand: { cmd: 'artifact-signing-cli', args: ['-e', e.AZURE_SIGNING_ENDPOINT, '-a', e.AZURE_SIGNING_ACCOUNT, '-c', e.AZURE_SIGNING_PROFILE, '-d', p.tag, '%1'] } };
+            }
             fs.writeFileSync('desktop/tool.conf.json', JSON.stringify({
               productName: p.tag,
               identifier: 'com.kiechler.' + kind + num,
               app: { windows: [win] },
-              bundle: { longDescription: 'Computes secondary injection values for ' + p.title + ', mapped to Omicron CMC 356 outputs. Works entirely offline.' }
+              bundle
             }, null, 2));
             fs.copyFileSync('dist/' + p.tag + '-unlicensed.html', 'desktop/frontend/index.html');
           "
@@ -90,12 +158,32 @@ jobs:
           npm install
           npx tauri icon icon.png
           npx tauri build ${{ matrix.target }} --config tool.conf.json
-        # To sign, add these secrets and uncomment:
-        # env:
-        #   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        #   APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-        #   APPLE_ID: ${{ secrets.APPLE_ID }}
-        #   APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+      # When signing is on, prove it: every installer must carry a valid
+      # signature, and the macOS app must be notarized with the ticket stapled.
+      - name: Check signatures (macOS)
+        if: runner.os == 'macOS' && steps.signing.outputs.sign == 'true'
+        shell: bash
+        run: |
+          shopt -s globstar nullglob
+          apps=(desktop/src-tauri/target/**/release/bundle/macos/*.app)
+          [ ${#apps[@]} -gt 0 ] || { echo "::error::No .app bundle found to check."; exit 1; }
+          for app in "${apps[@]}"; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            xcrun stapler validate "$app"
+            spctl --assess --type execute --verbose "$app"
+          done
+
+      - name: Check signatures (Windows)
+        if: runner.os == 'Windows' && steps.signing.outputs.sign == 'true'
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Recurse desktop/src-tauri/target -Include *.msi,*.exe |
+            Where-Object { $_.FullName -match '\\release\\bundle\\' }
+          if (-not $files) { throw "No installers found to check." }
+          $bad = $files | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' }
+          $files | ForEach-Object { $s = Get-AuthenticodeSignature $_.FullName; "$($s.Status)  $($_.Name)  $($s.SignerCertificate.Subject)" }
+          if ($bad) { throw "Unsigned or invalid: $($bad.Name -join ', ')" }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -131,25 +219,45 @@ jobs:
           done
           cp dist/845-VEC-setup-guide.html out/845-VEC-setup-guide.html
           cd out && sha256sum * | tee SHA256SUMS.txt
+
+      # The bundle jobs fail if signing was on and did not work, so the secrets
+      # being present here means those installers are signed.
+      - name: Write release notes
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          [ -n "$AZURE_CLIENT_SECRET" ] && win=signed || win=unsigned
+          [ -n "$APPLE_CERTIFICATE" ] && mac=signed || mac=unsigned
+          {
+            if [ $win = signed ] && [ $mac = signed ]; then
+              echo "**Evaluation builds — signed and notarized.** Every calculation is live and identical to a"
+            else
+              echo "**Evaluation builds — Windows $win, macOS $mac.** Every calculation is live and identical to a"
+            fi
+            cat <<'EOF'
+          licensed copy; exported test sheets are stamped as evaluation output.
+
+          One set of files for each released tool (845-VEC, 850-FDR, 869-MTR, 889-GEN, 7SJ85-SIP, 7SD82-DIF and any later release).
+
+          - `<tool>_*_x64-setup.exe` — Windows installer (NSIS, per-machine)
+          - `<tool>_*_x64_en-US.msi` — Windows installer (MSI, for IT deployment)
+          - `<tool>_*_universal.dmg` — macOS, Apple Silicon and Intel
+          - `<tool>-evaluation.html` — the same tool as a single file, no install
+          - `845-VEC-setup-guide.html` — customer setup guide
+          - `SHA256SUMS.txt` — verify what you downloaded
+          EOF
+            echo
+            [ $win = unsigned ] && echo "Windows installers are unsigned: SmartScreen will show *\"Windows protected your PC\"* — click **More info → Run anyway**."
+            [ $mac = unsigned ] && echo "macOS installers are unsigned: right-click the app and choose **Open** the first time."
+            true
+          } > notes.md
+          cat notes.md
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           name: Relay Test-Value Calculators ${{ inputs.release_tag || github.ref_name }}
           target_commitish: ${{ github.sha }}
           files: out/*
-          body: |
-            **Evaluation builds — unsigned.** Every calculation is live and identical to a
-            licensed copy; exported test sheets are stamped as evaluation output.
-
-            One set of files for each released tool (845-VEC, 850-FDR, 869-MTR, 889-GEN, 7SJ85-SIP, 7SD82-DIF and any later release).
-
-            - `<tool>_*_x64-setup.exe` — Windows installer (NSIS, per-machine)
-            - `<tool>_*_x64_en-US.msi` — Windows installer (MSI, for IT deployment)
-            - `<tool>_*_universal.dmg` — macOS, Apple Silicon and Intel
-            - `<tool>-evaluation.html` — the same tool as a single file, no install
-            - `845-VEC-setup-guide.html` — customer setup guide
-            - `SHA256SUMS.txt` — verify what you downloaded
-
-            Unsigned: Windows SmartScreen will show *"Windows protected your PC"* —
-            click **More info → Run anyway**. macOS will require right-click → Open.
-            Signing is the next release step.
+          body_path: notes.md
